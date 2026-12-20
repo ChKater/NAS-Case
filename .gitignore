@@ -1,0 +1,11 @@
+# Generated files
+stl/*.stl
+stl/*.3mf
+*.gcode
+*.gcode.3mf
+
+# Editor / OS
+.vscode/
+.DS_Store
+*~
+*.bak

@@ -1,0 +1,31 @@
+Copyright (c) 2026 Christian Kater
+
+This project uses two licenses, depending on the kind of file:
+
+1. The DESIGN: the OpenSCAD design files in src/, the STL files built from them
+   (also the ones attached to releases and workflow artifacts), the images in
+   docs/, and the documentation (README.md)
+
+   Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+   SPDX-License-Identifier: CC-BY-SA-4.0
+   Full text: LICENSES/CC-BY-SA-4.0.txt
+   Summary:   https://creativecommons.org/licenses/by-sa/4.0/
+
+   You may use, print, sell prints of, modify and redistribute the design, also
+   commercially, if you give credit (name the author, link to the project, and
+   say if you changed it) and share your modified version under the same license.
+
+2. The TOOLING: the Makefile, the scripts in scripts/ and the GitHub Actions
+   workflow in .github/
+
+   MIT License
+   SPDX-License-Identifier: MIT
+   Full text: LICENSES/MIT.txt
+
+Attribution suggestion for the design:
+   "NAS-Case" by Christian Kater, licensed under CC BY-SA 4.0.
+
+Third-party names (ASRock, Bambu Lab, pico PSU, ...) are trademarks of their
+owners and are only used to describe compatibility. The design files are
+provided "as is", without warranty; check the dimensions against your own
+hardware before printing.

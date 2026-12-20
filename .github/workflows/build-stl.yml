@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Christian Kater
+name: Build STL files
+
+# Builds the printable STL files with a recent OpenSCAD (Manifold backend, takes seconds)
+# and checks that every part fits the Bambu Lab P1S build volume.
+#  - every push / pull request: the STL files are available as a workflow artifact
+#  - when a release is published: the STL files are attached to the release
+#  - manually: Actions tab -> "Build STL files" -> Run workflow
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # needed to attach the files to a release
+    steps:
+      # v6+ is required: older versions run `git init` in SHA-1 mode and cannot fetch this
+      # repository (SHA-256 object format).
+      - uses: actions/checkout@v6
+
+      # OpenSCAD 2021.01 from the distribution uses the slow CGAL backend (minutes). The
+      # development snapshots from openscad.org have the Manifold backend (seconds).
+      - name: Cache OpenSCAD
+        id: cache-openscad
+        uses: actions/cache@v6
+        with:
+          path: ~/openscad
+          key: openscad-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: openscad-${{ runner.os }}-
+
+      # The AppImage does not bundle the OpenGL libraries; ubuntu-latest (26.04) lacks them.
+      - name: Install OpenSCAD runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libegl1 libopengl0 libgl1 libxkbcommon0 libfontconfig1
+
+      - name: Install OpenSCAD (latest snapshot with Manifold)
+        run: |
+          set -euo pipefail
+          base=https://files.openscad.org/snapshots
+          name=$(curl -fsSL "$base/" | grep -o 'OpenSCAD-[0-9.]*-x86_64.AppImage' | sort -uV | tail -1)
+          echo "Latest snapshot: $name"
+          mkdir -p ~/openscad
+          if [ ! -f ~/openscad/$name ]; then
+            rm -rf ~/openscad/*
+            curl -fsSL -o ~/openscad/$name "$base/$name"
+          fi
+          cd ~/openscad
+          chmod +x "$name"
+          rm -rf squashfs-root
+          "./$name" --appimage-extract > /dev/null
+          mkdir -p ~/.local/bin
+          printf '#!/bin/sh\nexec "%s/openscad/squashfs-root/AppRun" "$@"\n' "$HOME" > ~/.local/bin/openscad-nightly
+          chmod +x ~/.local/bin/openscad-nightly
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Show the OpenSCAD in use
+        run: make info
+
+      - name: Build the STL files and check that they fit the print bed
+        run: make
+
+      - name: Upload the STL files
+        uses: actions/upload-artifact@v7
+        with:
+          name: stl-files
+          path: stl/*.stl
+          if-no-files-found: error
+
+      - name: Attach the STL files to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" stl/*.stl --clobber
